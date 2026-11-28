@@ -15,6 +15,7 @@
     "client.AbstractButtonMixin",
     "client.GameRendererMixin",
     "client.GlCommandEncoderScopeDepthCopyMixin",
+    "client.GlStateManagerScopeUniformMixin",
     "client.ItemInHandLayerMixin",
     "client.ItemInHandRendererMixin",
     "client.LanguageMixin",

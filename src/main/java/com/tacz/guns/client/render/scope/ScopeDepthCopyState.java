@@ -4,6 +4,8 @@ import com.mojang.blaze3d.opengl.GlSampler;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.FilterMode;
 import com.tacz.guns.GunMod;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL13;
@@ -63,6 +65,8 @@ public final class ScopeDepthCopyState {
     public static final String POST_BODY_SAMPLER_UNIFORM = "Sampler6";
 
     private static final ThreadLocal<Operation> CURRENT = ThreadLocal.withInitial(() -> Operation.NONE);
+    private static final ScopeBranchUniforms UNQUERIED = new ScopeBranchUniforms(-1, -1, -1);
+    private static final Int2ObjectMap<ScopeBranchUniforms> SCOPE_BRANCH_UNIFORMS = new Int2ObjectOpenHashMap<>();
 
     /** Exact pre-ocular world depth (steps 1/5); unused when Iris offers depthtex2 instead. */
     private static final DepthTextureTarget WORLD_TARGET = new DepthTextureTarget();
@@ -196,17 +200,43 @@ public final class ScopeDepthCopyState {
         CURRENT.set(Operation.NONE);
     }
 
+    public static void onProgramLinked(int program) {
+        SCOPE_BRANCH_UNIFORMS.put(program, UNQUERIED);
+    }
+
+    public static void onProgramDeleted(int program) {
+        SCOPE_BRANCH_UNIFORMS.remove(program);
+    }
+
     private static void disableScopeBranches(int program) {
         if (program <= 0) {
             return;
         }
-        zeroUniform(program, MODE_UNIFORM);
-        zeroUniform(program, MASK_MODE_UNIFORM);
-        zeroUniform(program, FINAL_OVERLAY_UNIFORM);
+        ScopeBranchUniforms uniforms = SCOPE_BRANCH_UNIFORMS.get(program);
+        if (uniforms == null) {
+            // Other mods can manage their own programs through raw OpenGL calls.
+            zeroUniform(program, MODE_UNIFORM);
+            zeroUniform(program, MASK_MODE_UNIFORM);
+            zeroUniform(program, FINAL_OVERLAY_UNIFORM);
+            return;
+        }
+        if (uniforms == UNQUERIED) {
+            uniforms = new ScopeBranchUniforms(
+                    GL20.glGetUniformLocation(program, MODE_UNIFORM),
+                    GL20.glGetUniformLocation(program, MASK_MODE_UNIFORM),
+                    GL20.glGetUniformLocation(program, FINAL_OVERLAY_UNIFORM));
+            SCOPE_BRANCH_UNIFORMS.put(program, uniforms);
+        }
+        zeroUniform(uniforms.restoreMode());
+        zeroUniform(uniforms.maskMode());
+        zeroUniform(uniforms.finalOverlay());
     }
 
     private static void zeroUniform(int program, String name) {
-        int location = GL20.glGetUniformLocation(program, name);
+        zeroUniform(GL20.glGetUniformLocation(program, name));
+    }
+
+    private static void zeroUniform(int location) {
         if (location >= 0) {
             GL20.glUniform1i(location, 0);
         }
@@ -598,6 +628,9 @@ public final class ScopeDepthCopyState {
         if (LOGGED_FAILURES.add(reason)) {
             GunMod.LOGGER.warn("[TACZ Scope] {}", reason);
         }
+    }
+
+    private record ScopeBranchUniforms(int restoreMode, int maskMode, int finalOverlay) {
     }
 
     private record DepthInfo(int width, int height, int internalFormat, int samples) {
