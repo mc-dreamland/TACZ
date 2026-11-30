@@ -84,7 +84,8 @@ public final class PaperSupplyMenu implements Listener {
             Supply supply = holder.supplies.get(index);
             ItemStack template = items.create(supply.kind, supply.id, 1);
             ItemMeta meta = template.getItemMeta();
-            List<Component> lore = new ArrayList<>(Optional.ofNullable(meta.lore()).orElse(List.of()));
+            List<Component> lore = new ArrayList<>();
+            lore.add(Component.text(supply.id));
             lore.add(Component.text("点击领取 1 个", NamedTextColor.GREEN));
             if (supply.kind.equals("ammo")) lore.add(Component.text("Shift + 点击：领取一整组（" + template.getMaxStackSize() + "）", NamedTextColor.YELLOW));
             else lore.add(Component.text("Shift + 点击也领取 1 个配件", NamedTextColor.GRAY));
