@@ -98,21 +98,18 @@ public final class PaperItemStore {
         }
         meta.setMaxStackSize(kind.equals("gun") || kind.equals("box") ? 1 : kind.equals("ammo") ? Math.min(64, Math.max(1, integer(pack.ammoIndexes().get(id), "stack_size", 64))) : 64);
         meta.getPersistentDataContainer().set(BRIDGE_KEY, PersistentDataType.STRING, state.toString());
-        JsonObject index = switch (kind) { case "gun" -> pack.gunIndexes().get(id); case "ammo" -> pack.ammoIndexes().get(id); case "attachment" -> pack.attachmentIndexes().get(id); default -> null; };
-        meta.displayName(index != null && index.has("name") ? PaperItemNames.name(index.get("name").getAsString(), id) : Component.text("TACZ " + id.substring(id.indexOf(':') + 1)));
-        List<Component> lore = new ArrayList<>(); lore.add(Component.text(id));
-        if (kind.equals("gun")) {
-            int total = integer(state, "ammo", 0) + (state.has("chamber") && state.get("chamber").getAsBoolean() ? 1 : 0);
-            lore.add(Component.text(total + "/" + capacity(state) + " · " + string(state, "fireMode", "semi")));
-            String ammoId = string(pack.gun(id), "ammo", "");
-            JsonObject ammoIndex = pack.ammoIndexes().get(ammoId);
-            Component ammoName = ammoIndex != null && ammoIndex.has("name")
-                    ? PaperItemNames.name(ammoIndex.get("name").getAsString(), ammoId)
-                    : Component.text(ammoId);
-            lore.add(Component.text("所需弹药：").append(ammoName));
+        if (!meta.hasDisplayName()) {
+            JsonObject index = switch (kind) {
+                case "gun" -> pack.gunIndexes().get(id);
+                case "ammo" -> pack.ammoIndexes().get(id);
+                case "attachment" -> pack.attachmentIndexes().get(id);
+                default -> null;
+            };
+            meta.displayName(index != null && index.has("name")
+                    ? PaperItemNames.name(index.get("name").getAsString(), id)
+                    : Component.text("TACZ " + id.substring(id.indexOf(':') + 1)));
         }
-        if (kind.equals("box")) lore.add(Component.text(string(state, "boxAmmoId", "") + " " + integer(state, "boxAmmo", 0) + "/" + integer(state, "boxCapacity", 0)));
-        meta.lore(lore); stack.setItemMeta(meta);
+        stack.setItemMeta(meta);
     }
     public ItemStack create(String kind, String id, int count) {
         if (count < 1 || count > 4096 || !pack.hasItem(kind, id)) throw new IllegalArgumentException("Unknown item or invalid count");
