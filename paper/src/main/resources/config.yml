@@ -11,6 +11,7 @@ ammo-box:
     1: 384
     2: 768
 gameplay:
+  crawling: true
   max-active-bullets: 8192
   ignite-blocks: false
   ignite-entities: true

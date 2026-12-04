@@ -127,6 +127,7 @@ OP 主手持有插件枪械后执行 `/tacz supplies`，打开原生箱子补给
 首次启动生成 `plugins/TACZ/config.yml`：
 
 - `ammo-box.capacity.0/1/2`：新建普通/金/钻石弹药箱容量，默认 192/384/768。已有箱子保留创建时容量；同一箱子只存放一种弹药，清空后可换种类。
+- `gameplay.crawling`：是否允许 TACZ 爬行，默认 true。已有配置可在 `gameplay` 下添加 `crawling: false`，执行 `/tacz reload` 生效。
 - `gameplay.max-active-bullets`：同时模拟的子弹上限，默认 8192。
 - `gameplay.ignite-blocks`：燃烧弹是否能点燃方块，默认 false。
 - `gameplay.ignite-entities`：是否允许枪包中的点燃实体效果，默认 true。

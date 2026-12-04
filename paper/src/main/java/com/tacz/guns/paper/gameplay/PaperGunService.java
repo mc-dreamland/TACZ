@@ -96,9 +96,12 @@ public final class PaperGunService implements Listener {
                 broadcastValue(player, equipped.state, op, session.aiming);
             }
             case "crawl" -> {
-                session.crawling = flag(equipped.gun, "can_crawl", true) && flag(action, "value", false)
+                boolean wasCrawling = session.crawling;
+                session.crawling = plugin.getConfig().getBoolean("gameplay.crawling", true)
+                        && flag(equipped.gun, "can_crawl", true) && flag(action, "value", false)
                         && player.isOnGround() && !player.isFlying() && !player.isInsideVehicle() && !player.isInWater();
-                player.setPose(session.crawling ? Pose.SWIMMING : player.getPose(), session.crawling);
+                if (session.crawling) player.setPose(Pose.SWIMMING, true);
+                else if (wasCrawling) player.setPose(player.getPose(), false);
                 broadcastValue(player, equipped.state, op, session.crawling);
             }
             case "fire_select" -> {
