@@ -851,6 +851,11 @@
             21.92,
             -9.115
           ],
+          "rotation": [
+            0,
+            90,
+            0
+          ],
           "parent": "motion_positioning2_positioning"
         },
         {
