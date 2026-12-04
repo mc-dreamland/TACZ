@@ -16,6 +16,7 @@ import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.*;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
 import java.util.*;
 import java.util.function.LongSupplier;
@@ -72,6 +73,7 @@ public final class PaperGunService implements Listener {
         if (equipped == null || !text(action, "instance", "").equals(text(equipped.state, "instance", ""))) {
             rejectShot(player, action, sequence); sync(player); return;
         }
+        if (op.equals("shoot")) player.removePotionEffect(PotionEffectType.INVISIBILITY);
         // Requests can arrive between ticks. Settle due feeds before an action can interrupt them.
         tickReload(player, session, equipped, now);
         if (Sg01Reload.matches(equipped.gun)) tickBolt(player, session, equipped, now);
@@ -642,9 +644,20 @@ public final class PaperGunService implements Listener {
     }
     private void broadcastValue(Player player, JsonObject state, String op, boolean value) { JsonObject event = event(player, state, op); event.addProperty("value", value); peer.broadcast(player, "event", event); }
 
-    @EventHandler public void quit(PlayerQuitEvent event) { reset(event.getPlayer()); sessions.remove(event.getPlayer().getUniqueId()); }
-    @EventHandler public void death(PlayerDeathEvent event) { reset(event.getEntity()); }
-    @EventHandler public void world(PlayerChangedWorldEvent event) { reset(event.getPlayer()); }
+    @EventHandler public void quit(PlayerQuitEvent event) {
+        Player player = event.getPlayer();
+        ballistics.clearDamageFlash(player);
+        reset(player);
+        sessions.remove(player.getUniqueId());
+    }
+    @EventHandler public void death(PlayerDeathEvent event) {
+        ballistics.clearDamageFlash(event.getEntity());
+        reset(event.getEntity());
+    }
+    @EventHandler public void world(PlayerChangedWorldEvent event) {
+        ballistics.clearDamageFlash(event.getPlayer());
+        reset(event.getPlayer());
+    }
     @EventHandler(ignoreCancelled = true) public void slot(PlayerItemHeldEvent event) { reset(event.getPlayer()); }
     @EventHandler(ignoreCancelled = true) public void swap(PlayerSwapHandItemsEvent event) { reset(event.getPlayer()); }
     @EventHandler(ignoreCancelled = true) public void drop(PlayerDropItemEvent event) { reset(event.getPlayer()); }

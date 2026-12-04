@@ -25,6 +25,7 @@ final class PaperBallistics implements Listener {
     private static final double VISUAL_RANGE_SQUARED = 128 * 128;
     private final JavaPlugin plugin;
     private final BridgePeer peer;
+    private final DamageFlash damageFlash;
     private final Set<Bullet> bullets = new LinkedHashSet<>();
     private final Map<World, List<Player>> worldPlayers = new HashMap<>();
     private HitboxProfiles hitboxProfiles;
@@ -33,6 +34,7 @@ final class PaperBallistics implements Listener {
     PaperBallistics(JavaPlugin plugin, BridgePeer peer) {
         this.plugin = plugin;
         this.peer = peer;
+        damageFlash = new DamageFlash(plugin);
         hitboxProfiles = HitboxProfiles.load(plugin.getConfig());
         Bukkit.getPluginManager().registerEvents(this, plugin);
     }
@@ -92,7 +94,10 @@ final class PaperBallistics implements Listener {
     void reset(Player player) {
         for (Bullet bullet : List.copyOf(bullets)) if (bullet.owner.equals(player.getUniqueId())) finish(bullet, "reset");
     }
+    void clearDamageFlash(Player player) { damageFlash.clear(player); }
+
     void shutdown() {
+        damageFlash.clearAll();
         for (Bullet bullet : List.copyOf(bullets)) finish(bullet, "shutdown");
         HandlerList.unregisterAll(this);
     }
@@ -306,6 +311,7 @@ final class PaperBallistics implements Listener {
                 Vector velocity = oldVelocity.clone().add(direction.clone().normalize().multiply(Math.max(0, knockback)));
                 target.setVelocity(velocity);
             }
+            if (target instanceof Player player && !player.isDead()) damageFlash.show(player);
         }
         return context.accepted;
     }
