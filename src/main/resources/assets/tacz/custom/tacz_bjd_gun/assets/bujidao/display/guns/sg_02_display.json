@@ -42,8 +42,8 @@
     "shoot": "bujidao:sg_02/shoot",
     "shoot_3p": "bujidao:sg_02/shoot",
     "draw": "bujidao:sg_02/equip",
-    "reload_empty": "bujidao:sg_02/reload",
-    "reload_tactical": "bujidao:sg_02/reload",
+    "reload_empty": "bujidao:sg_02/reload_empty",
+    "reload_tactical": "bujidao:sg_02/reload_tactical",
     "flesh_hit": "bujidao:sg_02/hit",
     "head_hit": "bujidao:sg_02/headshot"
   }

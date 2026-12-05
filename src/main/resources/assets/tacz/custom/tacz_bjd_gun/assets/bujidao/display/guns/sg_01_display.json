@@ -30,8 +30,8 @@
     "shoot": "bujidao:sg_01/shoot",
     "shoot_3p": "bujidao:sg_01/shoot",
     "draw": "bujidao:sg_01/equip",
-    "reload_empty": "bujidao:sg_01/reload_timed",
-    "reload_tactical": "bujidao:sg_01/reload_timed",
+    "reload_empty": "bujidao:sg_01/reload_intro_empty",
+    "reload_tactical": "bujidao:sg_01/reload_intro",
     "flesh_hit": "bujidao:sg_01/hit",
     "head_hit": "bujidao:sg_01/headshot"
   }

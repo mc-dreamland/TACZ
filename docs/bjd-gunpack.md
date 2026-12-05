@@ -31,7 +31,7 @@ SR-01、SR-02 保留原包特殊自动武器定位，默认弹速 20 格/秒，�
 
 电弧参数在 `assets/bujidao/display/guns/sr_01_display.json` 的 `ammo.electric_arc`，火焰参数在 SR-02 的 `ammo.particle`。粒子 `min_distance` 控制距射手的最小显示距离，默认 3 格、限制为 0–64 格，SR-02 设为 0.25 格以保留近距离火焰。客户端有粒子预算，未增加逐粒子 Plugin Message。
 
-SG-01 保留逐发装填及射击内泵动；`script_param` 与客户端 `state_machine_param` 使用相同动画阶段时长。普通枪的装填完成点在动画时长的 80%，完整冷却与动画结束对齐。枪声及按比例对齐的装填、切枪、检视声音来自共享 TACZ 资源。
+SG-01 保留逐发装填及射击内泵动；`script_param` 与客户端 `state_machine_param` 使用相同动画阶段时长。普通枪的装填完成点在动画时长的 80%，完整冷却与动画结束对齐。
 
 第一人称默认持枪在原 BUJIDAO 构图上向画面左侧平移 1.5 个模型单位（1 单位为 1/16 格，并非屏幕像素）。仅调整各模型 `idle_view.pivot`，按该节点的旋转补偿坐标，使高度、距离和角度保持不变。整套枪体与双手一起平移，`root`、动作、机瞄、瞄具和第三人称定位未改动；左移会随开镜过渡逐渐消失。这是初步构图校准，实际观感仍需在游戏中确认。
 
@@ -43,7 +43,7 @@ SG-01 保留逐发装填及射击内泵动；`script_param` 与客户端 `state_
 
 内置包仅注册这 10 把枪实际使用的 6 种弹药和 10 个配件：上述 4 个专用瞄具、`tacz:extended_mag_1/2/3`，以及 `tacz:ammo_mod_fmj`、`tacz:ammo_mod_hp`、`tacz:ammo_mod_i`。其余原版弹药、配件及其配方、模型、贴图、标签和物品翻译已清理。
 
-声音保留 192 个实际引用的资源，覆盖枪声、换弹/检视动画、配件装卸与通用命中反馈。部分声音目录沿用原版枪械名称，因为布吉岛枪械仍在使用这些声音；这些目录不注册原版枪械。
+声音共 65 个，全部由 `python tools/generate_bjd_sounds.py`（需要 numpy 和带 libvorbis 的 ffmpeg）合成，风格参照《无主之地》各厂牌枪械的听感，不含任何采样；输出哈希记录在 `assembly_sources.json` 的 `generated_audio_sha256`。每把枪有枪声、切枪、命中、爆头，以及与动画对齐的装填声：弹匣枪的战术/空仓换弹各一份，卸匣、入匣和拉机柄的时刻直接读取动画关键帧；HG-03 有独立的转轮装填声；SG-01 的逐发装弹、收枪和单独泵动，SG-02 的装弹和合膛，由动画 `sound_effects` 关键帧触发，装几发都能对上；SR-03 另有拉栓声。修改切枪、装填或拉栓动画的时间后需重新运行脚本；`sound_effects` 关键帧触发的声音，其内部偏移写在脚本 `catalogue()` 的注释里。
 
 所有枪可使用配置允许的扩容/弹药改装。未具备可靠定位的枪托、握把、枪口和激光槽没有开放，避免安装后出现悬空模型。兼容表在 `data/bujidao/tacz_tags/attachments/allow_attachments/`，插件将每把枪的兼容表导出到 `guns/bujidao/<id>.json` 的 `allow_attachments` 字段，通用配件标签另存于 `attachment_tags/`。
 

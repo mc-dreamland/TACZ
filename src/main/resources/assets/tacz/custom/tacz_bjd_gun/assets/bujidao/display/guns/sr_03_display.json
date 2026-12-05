@@ -27,8 +27,9 @@
     "shoot": "bujidao:sr_03/shoot",
     "shoot_3p": "bujidao:sr_03/shoot",
     "draw": "bujidao:sr_03/equip",
-    "reload_empty": "bujidao:sr_03/reload",
-    "reload_tactical": "bujidao:sr_03/reload",
+    "reload_empty": "bujidao:sr_03/reload_empty",
+    "reload_tactical": "bujidao:sr_03/reload_tactical",
+    "bolt": "bujidao:sr_03/bolt",
     "flesh_hit": "bujidao:sr_03/hit",
     "head_hit": "bujidao:sr_03/headshot"
   }

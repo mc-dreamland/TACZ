@@ -23,12 +23,12 @@
     "run_stride": 2.25
   },
   "sounds": {
-    "shoot": "bujidao:hg_01/shoot",
-    "shoot_3p": "bujidao:hg_01/shoot",
-    "draw": "bujidao:hg_01/equip",
-    "reload_empty": "bujidao:hg_01/reload_timed",
-    "reload_tactical": "bujidao:hg_01/reload_timed",
-    "flesh_hit": "bujidao:hg_01/hit",
-    "head_hit": "bujidao:hg_01/headshot"
+    "shoot": "bujidao:hg_03/shoot",
+    "shoot_3p": "bujidao:hg_03/shoot",
+    "draw": "bujidao:hg_03/equip",
+    "reload_empty": "bujidao:hg_03/reload",
+    "reload_tactical": "bujidao:hg_03/reload",
+    "flesh_hit": "bujidao:hg_03/hit",
+    "head_hit": "bujidao:hg_03/headshot"
   }
 }
