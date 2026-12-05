@@ -17,7 +17,12 @@ function gun.start_reload(api)
 end
 
 function gun.interrupt_reload(api)
-    -- Accepted reloads finish their existing phases, just like SG-01.
+    local progress = api:getCachedScriptData()
+    if not progress or progress.phase == 'ending' then return end
+
+    progress.phase = 'ending'
+    progress.since = api:getCurrentTimestamp()
+    api:cacheScriptData(progress)
 end
 
 function gun.tick_reload(api)

@@ -49,9 +49,12 @@ function gun.start_reload(api)
 end
 
 function gun.interrupt_reload(api)
-    -- Accepted SG-01 reloads complete normally. Sprint/attack cancellation intents
-    -- may repeat every tick; none may restart the ending or consume another shell.
-    -- The engine clears the reload independently when the held item is replaced.
+    local progress = api:getCachedScriptData()
+    if not progress or progress.kind ~= 'reload' or progress.phase == 'ending' then return end
+
+    progress.phase = 'ending'
+    progress.since = api:getCurrentTimestamp()
+    api:cacheScriptData(progress)
 end
 
 function gun.tick_reload(api)
