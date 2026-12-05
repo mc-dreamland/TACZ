@@ -72,7 +72,7 @@ public class RefreshClonePlayerDataEvent {
         }
         lastPlayer = new WeakReference<>(current);
         if (current == null || previous == null) {
-            // null -> 玩家：首次进入世界，PlayerEnterWorld 已负责初始化，这里不重复。
+            // null -> 玩家：首次进入世界，由登录流程负责初始化，这里不重复。
             // 玩家 -> null：退出世界，无需处理。
             return;
         }

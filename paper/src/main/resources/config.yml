@@ -17,6 +17,11 @@ gameplay:
   ignite-entities: true
   explosion-block-damage: false
   explosion-knockback: true
+  # CS-style tagging: bullet hits multiply movement speed by (1 - amount), recovering linearly.
+  # Only multi-pellet guns (shotguns) apply their pack knockback; other bullets do not push targets.
+  hit-slowdown:
+    amount: 0.5
+    duration-ticks: 15
 
 # Simplified server hit regions, independent of client limb animations.
 # Missing entries use built-in defaults; /tacz reload applies validated changes.

@@ -172,11 +172,6 @@ public final class ClientGameEvents {
     }
 
     @SubscribeEvent
-    public static void onLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
-        PlayerEnterWorld.onPlayerEnterWorld(event);
-    }
-
-    @SubscribeEvent
     public static void onPlayerTickPre(PlayerTickEvent.Pre event) {
         ReloadKey.autoReload(event);
     }

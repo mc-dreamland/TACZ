@@ -133,6 +133,10 @@ OP 主手持有插件枪械后执行 `/tacz supplies`，打开原生箱子补给
 - `gameplay.ignite-entities`：是否允许枪包中的点燃实体效果，默认 true。
 - `gameplay.explosion-block-damage`：是否允许具有破坏属性的弹药破坏方块，默认 false。
 - `gameplay.explosion-knockback`：是否允许爆炸击退，默认 true。
+- `gameplay.hit-slowdown.amount`：子弹命中后目标移速降低的比例（0–1），默认 0.5，即瞬间降到 50%；设为 0 关闭。
+- `gameplay.hit-slowdown.duration-ticks`：命中减速线性恢复到正常所需的 tick 数，默认 15（0.75 秒）。再次命中重新计时，不叠加。
+
+子弹命中不再击退目标，只有多弹丸枪械（霰弹枪，`bullet_amount` > 1）按枪包中的 `knockback` 击退。近战和爆炸击退不变。
 
 首次启动会将默认条目导出为独立 JSON 文件。每个分类递归读取 `.json` 文件，下面展示一种自行整理后的目录结构：
 
