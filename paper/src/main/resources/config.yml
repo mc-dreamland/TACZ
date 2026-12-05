@@ -17,6 +17,10 @@ gameplay:
   ignite-entities: true
   explosion-block-damage: false
   explosion-knockback: true
+  # 仅对枪械生效,其他伤害正常计算
+  # x =  1  每 1 点伤害消耗  1  金心
+  # x = 0.5 每 1 点伤害消耗 0.5 金心
+  bullet-absorption-damage-multiplier: 0.5
   # CS-style tagging: bullet hits multiply movement speed by (1 - amount), recovering linearly.
   # Only multi-pellet guns (shotguns) apply their pack knockback; other bullets do not push targets.
   hit-slowdown:

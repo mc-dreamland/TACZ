@@ -23,9 +23,11 @@ import static com.tacz.guns.paper.gameplay.GunMath.*;
 /** Server-side swept-segment projectiles. Visuals are sent separately to modded clients. */
 final class PaperBallistics implements Listener {
     private static final double VISUAL_RANGE_SQUARED = 128 * 128;
+    private static final double DEFAULT_BULLET_ABSORPTION_DAMAGE_MULTIPLIER = 0.5;
     private final JavaPlugin plugin;
     private final BridgePeer peer;
     private final DamageFlash damageFlash;
+    private final double bulletAbsorptionDamageMultiplier;
     private final Set<Bullet> bullets = new LinkedHashSet<>();
     private final Map<World, List<Player>> worldPlayers = new HashMap<>();
     private HitboxProfiles hitboxProfiles;
@@ -35,7 +37,10 @@ final class PaperBallistics implements Listener {
         this.plugin = plugin;
         this.peer = peer;
         damageFlash = new DamageFlash(plugin);
-        hitboxProfiles = HitboxProfiles.load(plugin.getConfig());
+        var config = plugin.getConfig();
+        double multiplier = config.getDouble("gameplay.bullet-absorption-damage-multiplier", DEFAULT_BULLET_ABSORPTION_DAMAGE_MULTIPLIER);
+        bulletAbsorptionDamageMultiplier = multiplier > 0 && multiplier <= 1 ? multiplier : DEFAULT_BULLET_ABSORPTION_DAMAGE_MULTIPLIER;
+        hitboxProfiles = HitboxProfiles.load(config);
         Bukkit.getPluginManager().registerEvents(this, plugin);
     }
 
@@ -347,6 +352,22 @@ final class PaperBallistics implements Listener {
         if (event.isApplicable(EntityDamageEvent.DamageModifier.ARMOR)) {
             event.setDamage(EntityDamageEvent.DamageModifier.ARMOR, event.getDamage(EntityDamageEvent.DamageModifier.ARMOR) * (1 - activeDamage.armorIgnore));
         }
+        if (event.getEntity() instanceof Player player && event.getDamageSource().getDamageType() == DamageType.ARROW) {
+            applyBulletAbsorption(event, player.getAbsorptionAmount(), bulletAbsorptionDamageMultiplier);
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    static void applyBulletAbsorption(EntityDamageEvent event, double absorption, double damageMultiplier) {
+        var modifier = EntityDamageEvent.DamageModifier.ABSORPTION;
+        if (absorption <= 0 || damageMultiplier == 1 || !event.isApplicable(modifier)) return;
+
+        double damageBeforeAbsorption = Math.max(0, event.getFinalDamage() - event.getDamage(modifier));
+        double coveredDamage = Math.min(damageBeforeAbsorption, absorption / damageMultiplier);
+        double absorptionSpent = Math.min(absorption, coveredDamage * damageMultiplier);
+        double damageReduction = coveredDamage - absorptionSpent;
+        event.setDamage(EntityDamageEvent.DamageModifier.BASE, event.getDamage() - damageReduction);
+        event.setDamage(modifier, -absorptionSpent);
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

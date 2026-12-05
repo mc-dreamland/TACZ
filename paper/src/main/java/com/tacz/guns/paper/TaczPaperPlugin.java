@@ -1,6 +1,7 @@
 package com.tacz.guns.paper;
 
 import com.tacz.guns.paper.command.TaczCommand;
+import com.tacz.guns.paper.gameplay.GoldenHeartConsumeListener;
 import com.tacz.guns.paper.gameplay.PaperGunService;
 import com.tacz.guns.paper.gameplay.HitboxProfiles;
 import com.tacz.guns.paper.inventory.PaperInventoryService;
@@ -71,6 +72,7 @@ public final class TaczPaperPlugin extends JavaPlugin implements Listener {
             Objects.requireNonNull(getCommand("tacz")).setExecutor(commands);
             Objects.requireNonNull(getCommand("tacz")).setTabCompleter(commands);
             Bukkit.getPluginManager().registerEvents(this, this);
+            Bukkit.getPluginManager().registerEvents(new GoldenHeartConsumeListener(), this);
             Bukkit.getScheduler().runTaskTimer(this, () -> { network.tick(); guns.tick(); network.flushBallistics(); }, 1, 1);
             getLogger().info("Loaded " + pack.gunIndexes().size() + " guns from " + getDataFolder() + ". Client: matching TACZ bridge + ViaForge on 1.20.1.");
         } catch (Exception exception) {
