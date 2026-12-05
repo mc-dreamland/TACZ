@@ -17,6 +17,7 @@ import java.util.HashMap;
 import java.util.UUID;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BooleanSupplier;
 import java.util.logging.Level;
 
 /** 使用与 MoreGui 相同的网易自定义事件 API，将原 TACZ 协议封装在 Base64 载荷中。 */
@@ -26,13 +27,15 @@ public final class NeteaseBridge implements Listener {
     private static final PacketJSON PACKET = new PacketJSON("TACZ", "TACZServerSystem");
     private final JavaPlugin plugin;
     private final PaperNetwork network;
+    private final BooleanSupplier debug;
     // 网易事件可能异步到达；按玩家分别限制入口、回包日志频率，避免高频状态刷屏。
     private final Map<UUID, Long> receiveLogs = new ConcurrentHashMap<>();
     private final Map<UUID, Long> sendLogs = new ConcurrentHashMap<>();
 
-    public NeteaseBridge(JavaPlugin plugin, PaperNetwork network) {
+    public NeteaseBridge(JavaPlugin plugin, PaperNetwork network, BooleanSupplier debug) {
         this.plugin = plugin;
         this.network = network;
+        this.debug = debug;
         network.neteaseSender(this::send);
         Bukkit.getPluginManager().registerEvents(this, plugin);
         for (Player player : Bukkit.getOnlinePlayers()) startProbe(player);
@@ -48,7 +51,7 @@ public final class NeteaseBridge implements Listener {
 
     @EventHandler
     public void onMessage(NeteaseReceiveCustomPacketEvent event) {
-        if (C2S.equals(event.getEventName()) || "TACZ".equals(event.getModName())) {
+        if (debug.getAsBoolean() && (C2S.equals(event.getEventName()) || "TACZ".equals(event.getModName()))) {
             if (shouldLog(receiveLogs, event.getPlayer_uuid()))
                 plugin.getLogger().info("[TACZ NetEase] [事件入口] 玩家 UUID=" + event.getPlayer_uuid()
                         + "，namespace=" + event.getModName() + "，system=" + event.getSystemName()
@@ -100,7 +103,7 @@ public final class NeteaseBridge implements Listener {
         data.put("payload", Base64.getEncoder().encodeToString(bytes));
         try {
             NeteaseCustomPacketAPI.sendPacket(player, PACKET.getData(S2C, data));
-            if (shouldLog(sendLogs, player.getUniqueId()))
+            if (debug.getAsBoolean() && shouldLog(sendLogs, player.getUniqueId()))
                 plugin.getLogger().info("[TACZ NetEase] [回包] 自定义发包 API 调用已返回，玩家=" + player.getName()
                         + "，UUID=" + player.getUniqueId() + "，路由=TACZ/TACZServerSystem/" + S2C
                         + "，协议字节=" + bytes.length + "；客户端是否收到需查看客户端日志");

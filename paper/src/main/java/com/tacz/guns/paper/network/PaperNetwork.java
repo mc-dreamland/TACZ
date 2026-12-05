@@ -21,12 +21,14 @@ import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiConsumer;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 /** Java 插件消息与网易自定义事件共用握手和动作处理，所有游戏逻辑均在服务端主线程执行。 */
 public final class PaperNetwork implements BridgePeer, PluginMessageListener, Listener {
     private final JavaPlugin plugin;
     private final DefaultGunPack pack;
+    private final BooleanSupplier debug;
     private final Map<UUID, Session> sessions = new HashMap<>();
     private final Map<UUID, NeteaseConnection> neteaseConnections = new HashMap<>();
     private long ticks;
@@ -78,9 +80,10 @@ public final class PaperNetwork implements BridgePeer, PluginMessageListener, Li
         receive(player, bytes, true);
     }
 
-    public PaperNetwork(JavaPlugin plugin, DefaultGunPack pack) throws IOException {
+    public PaperNetwork(JavaPlugin plugin, DefaultGunPack pack, BooleanSupplier debug) throws IOException {
         this.plugin = plugin;
         this.pack = pack;
+        this.debug = debug;
         rebuildPack();
         Bukkit.getMessenger().registerIncomingPluginChannel(plugin, BridgeProtocol.CHANNEL, this);
         Bukkit.getMessenger().registerOutgoingPluginChannel(plugin, BridgeProtocol.CHANNEL);
@@ -128,14 +131,14 @@ public final class PaperNetwork implements BridgePeer, PluginMessageListener, Li
         Session session = sessions.computeIfAbsent(player.getUniqueId(), id -> new Session());
         // 已开始的会话绑定收包通道，防止另一个通道覆盖既有会话；冲突必须可诊断。
         if (session.started != 0 && session.netease != netease) {
-            traceDiagnostic(player, session, "channel", "[通道拒绝] 已有通道=" + (session.netease ? "网易" : "Java")
+            if (debug.getAsBoolean()) traceDiagnostic(player, session, "channel", "[通道拒绝] 已有通道=" + (session.netease ? "网易" : "Java")
                     + "，本次通道=" + (netease ? "网易" : "Java") + "，已有会话就绪=" + session.ready);
             return;
         }
         long now = System.nanoTime();
         if (now - session.windowStart > 1_000_000_000L) { session.windowStart = now; session.received = 0; }
         if (++session.received > 100) {
-            if (netease) traceDiagnostic(player, session, "rate", "[限流] 每秒接收超过 100 个协议包，本次包已忽略");
+            if (netease && debug.getAsBoolean()) traceDiagnostic(player, session, "rate", "[限流] 每秒接收超过 100 个协议包，本次包已忽略");
             return;
         }
         try {
@@ -146,10 +149,10 @@ public final class PaperNetwork implements BridgePeer, PluginMessageListener, Li
                     && (session.started == 0 || !session.connection.equals(string(data, "connection"))
                     || !session.nonce.equals(string(data, "nonce")))) {
                 if (java.util.Set.of("ping", "ready", "action", "menu_action").contains(message.type())) probe(player);
-                traceDiagnostic(player, session, "stale", "[旧会话拒绝] type=" + message.type());
+                if (debug.getAsBoolean()) traceDiagnostic(player, session, "stale", "[旧会话拒绝] type=" + message.type());
                 return;
             }
-            if (netease && (message.type().equals("hello") || message.type().equals("ready")))
+            if (netease && debug.getAsBoolean() && (message.type().equals("hello") || message.type().equals("ready")))
                 plugin.getLogger().info("[TACZ NetEase] [收包] 玩家=" + player.getName() + "，UUID=" + player.getUniqueId()
                         + "，C2S=" + message.type() + "，当前就绪=" + session.ready
                         + "，目录已提交=" + session.nextChunk + "/" + packChunks.size());
@@ -165,7 +168,7 @@ public final class PaperNetwork implements BridgePeer, PluginMessageListener, Li
                     session.netease = netease;
                     String clientToken = netease ? data.get("clientToken").getAsString() : "";
                     if (clientToken.length() > 80 || netease && clientToken.isEmpty()) {
-                        if (netease) traceDiagnostic(player, session, "token", "[握手拒绝] clientToken 长度必须为 1..80，实际=" + clientToken.length());
+                        if (netease && debug.getAsBoolean()) traceDiagnostic(player, session, "token", "[握手拒绝] clientToken 长度必须为 1..80，实际=" + clientToken.length());
                         return;
                     }
                     long helloId = netease ? data.get("helloId").getAsLong() : 0;
@@ -183,12 +186,12 @@ public final class PaperNetwork implements BridgePeer, PluginMessageListener, Li
                     session.clientToken = clientToken;
                     session.helloId = helloId;
                     if (newClient || session.started == 0 || now - session.started > 10_000_000_000L && !session.ready) begin(player, session);
-                    else if (netease) traceDiagnostic(player, session, "hello", "[握手等待] hello 沿用当前会话，已就绪="
+                    else if (netease && debug.getAsBoolean()) traceDiagnostic(player, session, "hello", "[握手等待] hello 沿用当前会话，已就绪="
                             + session.ready + "，目录已提交=" + session.nextChunk + "/" + packChunks.size());
                 }
                 case "ready" -> {
                     // ready 不能由平台识别直接放行：会话、nonce、目录哈希和发送进度必须全部匹配。
-                    if (netease) plugin.getLogger().info("[TACZ NetEase] [就绪校验] 玩家=" + player.getName()
+                    if (netease && debug.getAsBoolean()) plugin.getLogger().info("[TACZ NetEase] [就绪校验] 玩家=" + player.getName()
                             + "，UUID=" + player.getUniqueId() + "，会话已启动=" + (session.started != 0)
                             + "，通道匹配=" + (session.netease == netease)
                             + "，nonce匹配=" + session.nonce.equals(data.get("nonce").getAsString())
@@ -203,28 +206,30 @@ public final class PaperNetwork implements BridgePeer, PluginMessageListener, Li
                             result.addProperty("nonce", session.nonce);
                             send(player, "ready", result);
                             onReady.accept(player);
-                            plugin.getLogger().info("TACZ bridge ready: " + player.getName() + (session.netease ? " (NetEase)" : " (Java)"));
-                            if (netease) plugin.getLogger().info("[TACZ NetEase] [桥接就绪] 玩家=" + player.getName()
-                                    + "，UUID=" + player.getUniqueId() + "，握手校验通过，允许发枪及处理枪械请求");
+                            if (debug.getAsBoolean()) {
+                                plugin.getLogger().info("TACZ bridge ready: " + player.getName() + (session.netease ? " (NetEase)" : " (Java)"));
+                                if (netease) plugin.getLogger().info("[TACZ NetEase] [桥接就绪] 玩家=" + player.getName()
+                                        + "，UUID=" + player.getUniqueId() + "，握手校验通过，允许发枪及处理枪械请求");
+                            }
                         } else if (session.netease) {
                             JsonObject result = new JsonObject();
                             result.addProperty("nonce", session.nonce);
                             send(player, "ready", result);
                         }
                     } else if (netease) plugin.getLogger().warning("[TACZ NetEase] [就绪拒绝] 玩家=" + player.getName()
-                            + "，请检查上一条就绪校验中的会话、nonce、hash 和目录进度");
+                            + "，启用 debug 可查看会话、nonce、hash 和目录进度");
                 }
                 case "action", "menu_action" -> {
                     if (!session.ready) {
-                        traceAction(player, session, "[动作拒绝] 会话尚未就绪");
+                        if (debug.getAsBoolean()) traceAction(player, session, "[动作拒绝] 会话尚未就绪");
                         return;
                     }
                     long sequence = data.get("seq").getAsLong();
                     if (sequence <= session.lastSequence || sequence < 0) {
-                        traceAction(player, session, "[动作拒绝] 序号过期或非法，seq=" + sequence + "，上次=" + session.lastSequence);
+                        if (debug.getAsBoolean()) traceAction(player, session, "[动作拒绝] 序号过期或非法，seq=" + sequence + "，上次=" + session.lastSequence);
                         return;
                     }
-                    traceAction(player, session, "[动作分发] type=" + message.type() + "，op=" + data.get("op") + "，seq=" + sequence);
+                    if (debug.getAsBoolean()) traceAction(player, session, "[动作分发] type=" + message.type() + "，op=" + data.get("op") + "，seq=" + sequence);
                     session.lastSequence = sequence;
                     if (message.type().equals("action")) actions.accept(player, data);
                     else menus.accept(player, data);
@@ -291,7 +296,7 @@ public final class PaperNetwork implements BridgePeer, PluginMessageListener, Li
             welcome.addProperty("helloId", session.helloId);
         }
         send(player, "welcome", welcome);
-        if (session.netease) plugin.getLogger().info("[TACZ NetEase] [握手] welcome 发包调用已返回，玩家=" + player.getName()
+        if (session.netease && debug.getAsBoolean()) plugin.getLogger().info("[TACZ NetEase] [握手] welcome 发包调用已返回，玩家=" + player.getName()
                 + "，UUID=" + player.getUniqueId() + "，目录分片=" + packChunks.size() + "，SHA-256=" + packHash);
     }
 
@@ -317,7 +322,7 @@ public final class PaperNetwork implements BridgePeer, PluginMessageListener, Li
             // 每 tick 最多提交两片；计数表示服务端已调用发送接口，客户端仍须自行校验完整目录。
             for (int i = 0; i < 2 && session.nextChunk < packChunks.size(); i++)
                 send(player, "pack", packChunks.get(session.nextChunk++));
-            if (session.netease && before < packChunks.size() && session.nextChunk == packChunks.size())
+            if (session.netease && debug.getAsBoolean() && before < packChunks.size() && session.nextChunk == packChunks.size())
                 plugin.getLogger().info("[TACZ NetEase] [目录] 全部分片发包调用已返回，玩家=" + player.getName()
                         + "，UUID=" + player.getUniqueId() + "，分片=" + session.nextChunk + "，等待客户端 ready");
         }

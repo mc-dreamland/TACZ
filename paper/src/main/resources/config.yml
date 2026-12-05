@@ -1,6 +1,8 @@
 # Gun catalogs live in guns/, ammos/, attachments/, recipes/ and attachment_tags/.
 # JSON files are scanned recursively; /tacz reload validates and synchronizes them.
 # The tacz:bridge PDC kind/id identifies items. Gameplay states use tacz:paper.
+# 开启插件调试日志。修改后用 /tacz reload 生效。
+debug: false
 ammo-box:
   modeldata:
     0: 3003000

@@ -31,6 +31,7 @@ public final class TaczPaperPlugin extends JavaPlugin implements Listener {
     private PaperGunService guns;
     private PaperInventoryService inventory;
     private PaperSupplyMenu supplies;
+    private volatile boolean debug;
     private NeteaseInventoryMenus neteaseMenus;
 
     @Override
@@ -41,12 +42,13 @@ public final class TaczPaperPlugin extends JavaPlugin implements Listener {
             return;
         }
         saveDefaultConfig();
+        debug = getConfig().getBoolean("debug", false);
         try {
             ItemModelData.validateAmmoBoxes(getConfig());
             pack = new DefaultGunPack(this);
             pack.load();
             PaperItemStore items = new PaperItemStore(this, pack);
-            network = new PaperNetwork(this, pack);
+            network = new PaperNetwork(this, pack, () -> debug);
             guns = new PaperGunService(this, pack, items, network);
             inventory = new PaperInventoryService(this, pack, items, network);
             supplies = new PaperSupplyMenu(this, pack, items);
@@ -62,7 +64,7 @@ public final class TaczPaperPlugin extends JavaPlugin implements Listener {
             });
             if (Bukkit.getPluginManager().isPluginEnabled("ProtocolSupportCustomPacket")) {
                 // 依赖存在时注册网易事件和标准容器菜单；监听启用不代表任一玩家已完成 TACZ 握手。
-                new NeteaseBridge(this, network);
+                new NeteaseBridge(this, network, () -> debug);
                 neteaseMenus = new NeteaseInventoryMenus(this, network);
                 getLogger().info("[TACZ NetEase] [启动完毕] 网易自定义事件桥接及容器菜单已注册，等待客户端 hello；玩家就绪以握手确认为准");
             } else {
@@ -97,6 +99,7 @@ public final class TaczPaperPlugin extends JavaPlugin implements Listener {
         }
         try {
             reloadConfig();
+            debug = getConfig().getBoolean("debug", false);
             guns.hitboxProfiles(profiles);
             if (neteaseMenus != null) neteaseMenus.closeAll();
             inventory.clear();
