@@ -10,8 +10,6 @@ import java.util.HashMap;
 import java.util.Map;
 
 final class DamageFlash {
-    private static final long DURATION_TICKS = 3;
-
     private final Plugin plugin;
     private final WorldBorder warning;
     private final Map<Player, Flash> active = new HashMap<>();
@@ -25,12 +23,17 @@ final class DamageFlash {
     }
 
     void show(Player player) {
+        int duration = plugin.getConfig().getInt("gameplay.damage-flash.duration-ticks", 6);
+        if (duration <= 0) {
+            clear(player);
+            return;
+        }
         WorldBorder current = player.getWorldBorder();
         Flash previous = active.get(player);
         if (previous != null) previous.expiry.cancel();
         WorldBorder original = previous != null && current == warning ? previous.original : current;
         if (current != warning) player.setWorldBorder(warning);
-        BukkitTask expiry = plugin.getServer().getScheduler().runTaskLater(plugin, () -> clear(player), DURATION_TICKS);
+        BukkitTask expiry = plugin.getServer().getScheduler().runTaskLater(plugin, () -> clear(player), duration);
         active.put(player, new Flash(original, expiry));
     }
 

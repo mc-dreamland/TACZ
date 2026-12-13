@@ -135,6 +135,7 @@ OP 主手持有插件枪械后执行 `/tacz supplies`，打开原生箱子补给
 - `gameplay.explosion-knockback`：是否允许爆炸击退，默认 true。
 - `gameplay.hit-slowdown.amount`：子弹命中后目标移速降低的比例（0–1），默认 0.5，即瞬间降到 50%；设为 0 关闭。
 - `gameplay.hit-slowdown.duration-ticks`：命中减速线性恢复到正常所需的 tick 数，默认 15（0.75 秒）。再次命中重新计时，不叠加。
+- `gameplay.damage-flash.duration-ticks` 控制玩家中弹时屏幕边缘泛红的持续时间，默认 6 tick（0.3 秒）。再次中弹重新计时，设为 0 或负数可关闭。修改后执行 `/tacz reload`，下次中弹时生效。
 
 子弹命中不再击退目标，只有多弹丸枪械（霰弹枪，`bullet_amount` > 1）按枪包中的 `knockback` 击退。近战和爆炸击退不变。
 
