@@ -1,6 +1,5 @@
 package com.tacz.guns.compat.cloth.client;
 
-import com.tacz.guns.compat.cloth.widget.OpenGunPackDirEntry;
 import com.tacz.guns.config.client.KeyConfig;
 import me.shedaniel.clothconfig2.api.ConfigBuilder;
 import me.shedaniel.clothconfig2.api.ConfigCategory;
@@ -22,7 +21,5 @@ public class KeyClothConfig {
         key.addEntry(entryBuilder.startBooleanToggle(Component.translatable("config.tacz.client.key.auto_reload"), KeyConfig.AUTO_RELOAD.get())
                 .setDefaultValue(false).setTooltip(Component.translatable("config.tacz.client.key.auto_reload.desc"))
                 .setSaveConsumer(KeyConfig.AUTO_RELOAD::set).build());
-
-        key.addEntry(new OpenGunPackDirEntry(Component.literal("test")));
     }
 }

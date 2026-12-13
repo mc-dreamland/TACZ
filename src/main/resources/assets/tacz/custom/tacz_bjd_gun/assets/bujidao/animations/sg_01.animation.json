@@ -4863,6 +4863,11 @@
     "bolt": {
       "loop": "hold_on_last_frame",
       "animation_length": 1.15,
+      "sound_effects": {
+        "0.2": {
+          "effect": "bujidao:sg_01/pump"
+        }
+      },
       "bones": {
         "root": {
           "position": {
@@ -8922,6 +8927,11 @@
     "reload_loop": {
       "loop": true,
       "animation_length": 0.675,
+      "sound_effects": {
+        "0.47": {
+          "effect": "bujidao:sg_01/reload_shell"
+        }
+      },
       "bones": {
         "root": {
           "rotation": {
@@ -9602,6 +9612,11 @@
     "reload_end": {
       "loop": "hold_on_last_frame",
       "animation_length": 0.74,
+      "sound_effects": {
+        "0.06": {
+          "effect": "bujidao:sg_01/reload_end"
+        }
+      },
       "bones": {
         "root": {
           "position": {

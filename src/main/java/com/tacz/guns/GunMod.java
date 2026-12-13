@@ -6,7 +6,6 @@ import com.mojang.logging.LogUtils;
 import com.tacz.guns.api.resource.ResourceManager;
 import com.tacz.guns.config.ClientConfig;
 import com.tacz.guns.config.CommonConfig;
-import com.tacz.guns.config.PreLoadConfig;
 import com.tacz.guns.config.ServerConfig;
 import com.tacz.guns.init.CapabilityRegistry;
 import com.tacz.guns.init.CommonRegistry;
@@ -36,8 +35,6 @@ public class GunMod {
 
     public GunMod(IEventBus modEventBus, ModContainer modContainer) {
         container = modContainer;
-        PreLoadConfig.migrateLegacyConfig();
-        modContainer.registerConfig(ModConfig.Type.STARTUP, PreLoadConfig.spec, "tacz-pre.toml");
         modContainer.registerConfig(ModConfig.Type.COMMON, CommonConfig.spec);
         modContainer.registerConfig(ModConfig.Type.SERVER, ServerConfig.spec);
         modContainer.registerConfig(ModConfig.Type.CLIENT, ClientConfig.spec);

@@ -22,6 +22,7 @@ import numpy as np
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 PACK = ROOT / "src/main/resources/assets/tacz/custom/tacz_bjd_gun"
 AUDIO = PACK / "assets/bujidao/tacz_sounds"
+COMMON = PACK / "assets/tacz/tacz_sounds"  # engine defaults every gun falls back to: tacz:dry_fire ...
 SR = 48000
 
 MAGAZINE_GUNS = ("ar_01", "ar_02", "hg_01", "sr_01", "sr_02", "sr_03", "sr_04")
@@ -511,6 +512,31 @@ def catalogue():
     return sounds
 
 
+def kill_confirm(rng):
+    """Played over the last hit: a deep, final punch with the room tail an ordinary hit lacks, then one
+    lock clack. It starts 30 ms in so the hit's own transient lands first."""
+    dry = mix(.4, [
+        (.03, hiss(rng, .3, 45, 160) * decay(.3, .07, .003), 1.6),
+        (.03, drive(band(rng.standard_normal(n(.1)), 250, 1600) * decay(.1, .015), 3), .55),
+        (.15, knock(rng, 1500, .012, .4), .9),
+    ])
+    return mix(.75, [(0, dry, 1), (.015, space(dry, rng, .5, 150, 2500), .35)])
+
+
+def common():
+    """Sound name -> (builder, peak level) for the sounds all guns share."""
+    return {
+        # The trigger breaks and the striker lands on an empty chamber.
+        "dry_fire": (room(lambda rng: mix(.2, [
+            (0, knock(rng, 2600, .005), .35), (.018, knock(rng, 1700, .009, .25), 1), (.03, spring(rng, 1500, .08), .15)])), .5),
+        # The selector lifts out of one detent, turns and drops into the next.
+        "fire_select": (room(lambda rng: mix(.26, [
+            (0, knock(rng, 2800, .005), .5), (.01, scrape(rng, .07, 1200, 4000, .5), .22),
+            (.085, knock(rng, 1500, .011, .3), 1), (.1, spring(rng, 2000, .06), .1)])), .5),
+        "kill": (kill_confirm, .65),
+    }
+
+
 # --- output ------------------------------------------------------------------------
 
 def finish(x, peak):
@@ -532,22 +558,23 @@ def encode(samples, target, folder):
 
 
 def main():
-    sounds = catalogue()
-    for stale in set(AUDIO.rglob("*.ogg")) - {AUDIO / (name + ".ogg") for name in sounds}:
-        stale.unlink()
-    with tempfile.TemporaryDirectory() as folder:
-        for name, (build, peak) in sounds.items():
-            encode(finish(build(np.random.default_rng(zlib.crc32(name.encode()))), peak), AUDIO / (name + ".ogg"), folder)
-    # Minecraft's placeholder event for gun sounds must stay a real clip.
-    shutil.copyfile(AUDIO / "ar_01/shoot.ogg", PACK / "assets/bujidao/sounds/gun_template.ogg")
     path = PACK / "assembly_sources.json"
     manifest = json.loads(path.read_text("utf-8"))
     manifest["input_sha256"] = {name: digest for name, digest in manifest["input_sha256"].items() if not name.startswith("weapons/")}
     manifest.pop("temporary_audio_aliases", None)
-    manifest["generated_audio_sha256"] = {name + ".ogg": hashlib.sha256((AUDIO / (name + ".ogg")).read_bytes()).hexdigest()
-                                          for name in sorted(sounds)}
+    with tempfile.TemporaryDirectory() as folder:
+        for root, sounds, pinned in ((AUDIO, catalogue(), "generated_audio_sha256"),
+                                     (COMMON, common(), "generated_common_audio_sha256")):
+            for stale in set(root.rglob("*.ogg")) - {root / (name + ".ogg") for name in sounds}:
+                stale.unlink()
+            for name, (build, peak) in sounds.items():
+                encode(finish(build(np.random.default_rng(zlib.crc32(name.encode()))), peak), root / (name + ".ogg"), folder)
+            manifest[pinned] = {name + ".ogg": hashlib.sha256((root / (name + ".ogg")).read_bytes()).hexdigest()
+                                for name in sorted(sounds)}
+            print(f"{len(sounds)} sounds written to {root.relative_to(ROOT).as_posix()}")
+    # Minecraft's placeholder event for gun sounds must stay a real clip.
+    shutil.copyfile(AUDIO / "ar_01/shoot.ogg", PACK / "assets/bujidao/sounds/gun_template.ogg")
     path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", "utf-8", newline="\r\n")
-    print(f"{len(sounds)} sounds written to {AUDIO.relative_to(ROOT).as_posix()}")
 
 
 if __name__ == "__main__":

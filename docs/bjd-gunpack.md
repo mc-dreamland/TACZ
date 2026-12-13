@@ -45,6 +45,10 @@ SG-01 保留逐发装填及射击内泵动；`script_param` 与客户端 `state_
 
 声音共 65 个，全部由 `python tools/generate_bjd_sounds.py`（需要 numpy 和带 libvorbis 的 ffmpeg）合成，风格参照《无主之地》各厂牌枪械的听感，不含任何采样；输出哈希记录在 `assembly_sources.json` 的 `generated_audio_sha256`。每把枪有枪声、切枪、命中、爆头，以及与动画对齐的装填声：弹匣枪的战术/空仓换弹各一份，卸匣、入匣和拉机柄的时刻直接读取动画关键帧；HG-03 有独立的转轮装填声；SG-01 的逐发装弹、收枪和单独泵动，SG-02 的装弹和合膛，由动画 `sound_effects` 关键帧触发，装几发都能对上；SR-03 另有拉栓声。修改切枪、装填或拉栓动画的时间后需重新运行脚本；`sound_effects` 关键帧触发的声音，其内部偏移写在脚本 `catalogue()` 的注释里。
 
+另有 3 个各枪共用的引擎默认音效：空仓击发 `tacz:dry_fire`、切换射击模式 `tacz:fire_select`、击杀提示 `tacz:kill`。它们由同一脚本生成到 `assets/tacz/tacz_sounds/`，哈希记录在 `generated_common_audio_sha256`；枪械 display 未单独指定时自动使用。
+
+网易基岩版组件用 `python tools/sync_bedrock_sounds.py <组件目录>` 同步：复制全部枪械声音到 `tacz_resource_pack/sounds/bujidao/`，重建 `sound_definitions.json` 里的 `bujidao.*` 条目（Java 的 `bujidao:ar_01/shoot` 对应 `bujidao.ar_01.shoot`），并核对脚本引用的声音与之完全一致；3 个共用音效覆盖 `sounds/tacz/` 下的同名文件，沿用组件已有的 `tacz.*` 定义，该目录的其他声音不动。重新生成声音后需再同步一次。各动作播放哪个声音、动画内何时触发，在组件的 `TACZScripts/config/gunConfig.py`（`sounds` 与 `sound_cues`）中配置。
+
 所有枪可使用配置允许的扩容/弹药改装。未具备可靠定位的枪托、握把、枪口和激光槽没有开放，避免安装后出现悬空模型。兼容表在 `data/bujidao/tacz_tags/attachments/allow_attachments/`，插件将每把枪的兼容表导出到 `guns/bujidao/<id>.json` 的 `allow_attachments` 字段，通用配件标签另存于 `attachment_tags/`。
 
 ## 构建与部署

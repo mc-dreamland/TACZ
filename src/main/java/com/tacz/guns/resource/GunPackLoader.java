@@ -4,7 +4,6 @@ import com.google.gson.JsonIOException;
 import com.google.gson.JsonSyntaxException;
 import com.tacz.guns.GunMod;
 import com.tacz.guns.api.resource.ResourceManager;
-import com.tacz.guns.config.PreLoadConfig;
 import com.tacz.guns.util.GetJarResources;
 import net.minecraft.SharedConstants;
 import net.minecraft.network.chat.Component;
@@ -102,10 +101,8 @@ public enum GunPackLoader implements RepositorySource {
         }
 
         if (firstLoad) {
-            if (PreLoadConfig.shouldOverwriteDefaultPack()) {
-                for (ResourceManager.ExtraEntry entry : ResourceManager.EXTRA_ENTRIES) {
-                    GetJarResources.copyModDirectory(entry.modMainClass(), entry.srcPath(), resourcePacksPath, entry.extraDirName());
-                }
+            for (ResourceManager.ExtraEntry entry : ResourceManager.EXTRA_ENTRIES) {
+                GetJarResources.copyModDirectory(entry.modMainClass(), entry.srcPath(), resourcePacksPath, entry.extraDirName());
             }
             firstLoad = false;
         }
