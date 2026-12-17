@@ -1,0 +1,37 @@
+{
+	"format_version": "1.12.0",
+	"minecraft:geometry": [
+		{
+			"description": {
+				"identifier": "geometry.bujidao.hg_03_scope",
+				"texture_width": 256,
+				"texture_height": 256,
+				"visible_bounds_width": 8,
+				"visible_bounds_height": 8,
+				"visible_bounds_offset": [0, 1, 0]
+			},
+			"bones": [
+				{
+					"name": "scope_body",
+					"pivot": [0, 0, 0],
+					"cubes": [
+						{
+							"origin": [0, -1.48165, -1.69195],
+							"size": [0, 2.9633, 3.3839],
+							"uv": {
+								"west": {"uv": [0, 0], "uv_size": [141, 125]},
+								"east": {"uv": [141, 0], "uv_size": [-141, 125]}
+							}
+						}
+					]
+				},
+				{
+					"name": "scope_view",
+					"parent": "scope_body",
+					"pivot": [8, 0, 0],
+					"rotation": [0, 90, 0]
+				}
+			]
+		}
+	]
+}

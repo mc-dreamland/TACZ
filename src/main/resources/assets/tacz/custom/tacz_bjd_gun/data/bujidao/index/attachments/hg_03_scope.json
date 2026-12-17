@@ -1,0 +1,7 @@
+{
+  "name": "bujidao.attachment.hg_03_scope.name",
+  "display": "bujidao:hg_03_scope_display",
+  "data": "bujidao:hg_03_scope_data",
+  "type": "scope",
+  "sort": 8
+}

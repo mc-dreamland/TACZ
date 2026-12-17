@@ -587,13 +587,13 @@
           "parent": "positioning2"
         },
         {
-          "name": "unconfigured_scope_pos",
+          "name": "scope_pos",
           "pivot": [
-            -0.0918481395,
-            7.1309477356,
-            3.7285127277
+            13.20487028,
+            18.21876436,
+            1.37783046
           ],
-          "parent": "positioning2"
+          "parent": "motion_sight_back_bone2"
         },
         {
           "name": "unconfigured_shell",
