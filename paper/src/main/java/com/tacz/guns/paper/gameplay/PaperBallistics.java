@@ -2,6 +2,7 @@ package com.tacz.guns.paper.gameplay;
 
 import com.google.gson.JsonObject;
 import com.tacz.guns.paper.network.BridgePeer;
+import io.papermc.paper.event.entity.EntityKnockbackEvent;
 import org.bukkit.*;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.Waterlogged;
@@ -298,10 +299,10 @@ final class PaperBallistics implements Listener {
     boolean damage(Player shooter, LivingEntity target, double amount, double armorIgnore, Location point, DamageType type, double knockback, Vector direction) {
         if (amount <= 0 || target.isInvulnerable() || !canHurt(shooter, target)) return false;
         DamageContext previous = activeDamage;
-        DamageContext context = new DamageContext(target, clamp(armorIgnore, 0, 1));
+        DamageContext context = new DamageContext(target, clamp(armorIgnore, 0, 1), type == DamageType.ARROW);
         activeDamage = context;
         int invulnerability = target.getNoDamageTicks();
-        Vector oldVelocity = target.getVelocity();
+        Vector oldVelocity = context.projectile ? null : target.getVelocity();
         try {
             target.setNoDamageTicks(0);
             target.damage(amount, DamageSource.builder(type).withCausingEntity(shooter).withDirectEntity(shooter).withDamageLocation(point).build());
@@ -310,10 +311,10 @@ final class PaperBallistics implements Listener {
             if (!context.accepted) target.setNoDamageTicks(invulnerability);
         }
         if (context.accepted && target.isValid()) {
-            if (type == DamageType.ARROW) {
-                applyProjectileKnockback(target, oldVelocity, knockback, direction);
+            if (context.projectile) {
+                applyProjectileKnockback(target, knockback, direction);
             } else {
-                Vector velocity = oldVelocity.clone().add(direction.clone().normalize().multiply(Math.max(0, knockback)));
+                Vector velocity = oldVelocity.add(direction.clone().normalize().multiply(Math.max(0, knockback)));
                 target.setVelocity(velocity);
             }
             if (target instanceof Player player && !player.isDead()) damageFlash.show(player);
@@ -321,11 +322,13 @@ final class PaperBallistics implements Listener {
         return context.accepted;
     }
 
-    static void applyProjectileKnockback(LivingEntity target, Vector previousVelocity, double strength, Vector flightDirection) {
-        // Replace damage()'s generic hurt impulse with the configured TACZ strength.
-        // The native routine halves horizontal momentum, caps grounded lift and applies
-        // knockback resistance. Adding flight velocity directly made pellets stack without limit.
-        target.setVelocity(previousVelocity);
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onKnockback(EntityKnockbackEvent event) {
+        // Only damage()'s synchronous impulse; configured knockback runs after the context is restored.
+        if (activeDamage != null) activeDamage.cancelProjectileImpulse(event);
+    }
+
+    static void applyProjectileKnockback(LivingEntity target, double strength, Vector flightDirection) {
         if (strength > 0) {
             // Paper expects the direction TO the source; bullets push along their flight direction.
             target.knockback(strength, -flightDirection.getX(), -flightDirection.getZ());
@@ -437,9 +440,24 @@ final class PaperBallistics implements Listener {
         o.addProperty("entity", b.shooterEntity); o.addProperty("ownerUuid", b.owner.toString());
         o.addProperty("id", b.gunId); o.addProperty("display", "tacz:default"); o.addProperty("ammo", b.ammoId); return o;
     }
-    private static final class DamageContext {
-        final LivingEntity target; final double armorIgnore; boolean accepted;
-        DamageContext(LivingEntity target, double armorIgnore) { this.target = target; this.armorIgnore = armorIgnore; }
+    static final class DamageContext {
+        final LivingEntity target;
+        final double armorIgnore;
+        final boolean projectile;
+        boolean accepted;
+
+        DamageContext(LivingEntity target, double armorIgnore, boolean projectile) {
+            this.target = target;
+            this.armorIgnore = armorIgnore;
+            this.projectile = projectile;
+        }
+
+        void cancelProjectileImpulse(EntityKnockbackEvent event) {
+            if (!projectile || event.getEntity() != target) return;
+            if (event.getCause() == EntityKnockbackEvent.Cause.DAMAGE || event.getCause() == EntityKnockbackEvent.Cause.ENTITY_ATTACK) {
+                event.setCancelled(true);
+            }
+        }
     }
     // Main-thread sequence deliberately survives command reloads and service reconstruction.
     private static long nextBullet;
