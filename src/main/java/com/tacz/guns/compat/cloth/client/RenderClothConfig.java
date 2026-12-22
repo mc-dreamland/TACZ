@@ -44,10 +44,6 @@ public class RenderClothConfig {
                 .setMin(-1024).setMax(1024).setDefaultValue(4).setTooltip(Component.translatable("config.tacz.client.render.hit_market_start_position.desc"))
                 .setSaveConsumer(RenderConfig.HIT_MARKET_START_POSITION::set).build());
 
-        render.addEntry(entryBuilder.startBooleanToggle(Component.translatable("config.tacz.client.render.head_shot_debug_hitbox"), RenderConfig.HEAD_SHOT_DEBUG_HITBOX.get())
-                .setDefaultValue(false).setTooltip(Component.translatable("config.tacz.client.render.head_shot_debug_hitbox.desc"))
-                .setSaveConsumer(RenderConfig.HEAD_SHOT_DEBUG_HITBOX::set).build());
-
         render.addEntry(entryBuilder.startBooleanToggle(Component.translatable("config.tacz.client.render.gun_hud_enable"), RenderConfig.GUN_HUD_ENABLE.get())
                 .setDefaultValue(true).setTooltip(Component.translatable("config.tacz.client.render.gun_hud_enable.desc"))
                 .setSaveConsumer(RenderConfig.GUN_HUD_ENABLE::set).build());

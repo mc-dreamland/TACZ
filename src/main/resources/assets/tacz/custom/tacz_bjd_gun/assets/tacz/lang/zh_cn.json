@@ -204,8 +204,6 @@
   "config.tacz.client.render.crosshair_type.desc": "选择非瞄准状态下的准星；可用样式取决于当前资源是否提供对应贴图。",
   "config.tacz.client.render.hit_market_start_position": "命中标记起始偏移",
   "config.tacz.client.render.hit_market_start_position.desc": "调整命中标记出现时相对屏幕中心的起始偏移。",
-  "config.tacz.client.render.head_shot_debug_hitbox": "显示爆头判定调试信息",
-  "config.tacz.client.render.head_shot_debug_hitbox.desc": "启用爆头判定区域的调试显示，便于检查命中位置。",
   "config.tacz.client.render.gun_hud_enable": "显示枪械 HUD",
   "config.tacz.client.render.gun_hud_enable.desc": "在屏幕上显示当前武器、弹药和射击模式等信息。",
   "config.tacz.client.render.scope_mask_enable": "启用瞄具镜口遮罩",

@@ -10,7 +10,6 @@ public class RenderConfig {
     public static ModConfigSpec.DoubleValue BULLET_HOLE_PARTICLE_FADE_THRESHOLD;
     public static ModConfigSpec.EnumValue<CrosshairType> CROSSHAIR_TYPE;
     public static ModConfigSpec.DoubleValue HIT_MARKET_START_POSITION;
-    public static ModConfigSpec.BooleanValue HEAD_SHOT_DEBUG_HITBOX;
     /** 瞄准镜镜内裁剪（目镜掩码）总开关。默认<b>开启</b>。 */
     public static ModConfigSpec.BooleanValue SCOPE_MASK_ENABLE;
     public static ModConfigSpec.BooleanValue GUN_HUD_ENABLE;
@@ -46,8 +45,6 @@ public class RenderConfig {
         builder.comment("The starting position of the hit marker");
         HIT_MARKET_START_POSITION = builder.defineInRange("HitMarketStartPosition", 4d, -1024d, 1024d);
 
-        builder.comment("Whether or not to display the head shot's hitbox");
-        HEAD_SHOT_DEBUG_HITBOX = builder.define("HeadShotDebugHitbox", false);
         SCOPE_MASK_ENABLE = builder
                 .comment("Whether to open the first-person scope body with the ocular depth aperture.")
                 .define("ScopeMaskEnable", true);

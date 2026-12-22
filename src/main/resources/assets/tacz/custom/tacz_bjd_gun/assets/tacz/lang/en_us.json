@@ -204,8 +204,6 @@
   "config.tacz.client.render.crosshair_type.desc": "Select the crosshair used outside aiming. A style needs its corresponding texture in the active resources.",
   "config.tacz.client.render.hit_market_start_position": "Hit Marker Starting Offset",
   "config.tacz.client.render.hit_market_start_position.desc": "Adjust the hit marker's initial offset from the screen center.",
-  "config.tacz.client.render.head_shot_debug_hitbox": "Show Headshot Debug Information",
-  "config.tacz.client.render.head_shot_debug_hitbox.desc": "Show headshot detection regions for hit-position debugging.",
   "config.tacz.client.render.gun_hud_enable": "Show Gun HUD",
   "config.tacz.client.render.gun_hud_enable.desc": "Show the current weapon, ammunition and fire mode on screen.",
   "config.tacz.client.render.scope_mask_enable": "Enable Scope Aperture Mask",
