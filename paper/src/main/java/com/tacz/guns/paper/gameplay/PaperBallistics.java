@@ -85,6 +85,7 @@ final class PaperBallistics implements Listener {
             Bullet bullet = new Bullet(shooter, state, text(gun, "ammo", ""), data, eye, direction.multiply(speed).add(inherited), pellets);
             bullets.add(bullet);
             refreshObservers(bullet, shooter);
+            advance(bullet);
         }
     }
 
@@ -92,7 +93,11 @@ final class PaperBallistics implements Listener {
         // Damage can synchronously dispatch death/quit hooks which reset another shooter's bullets.
         worldPlayers.clear();
         try {
-            for (Bullet bullet : List.copyOf(bullets)) if (bullets.contains(bullet)) advance(bullet);
+            int tick = Bukkit.getCurrentTick();
+            for (Bullet bullet : List.copyOf(bullets)) {
+                // fire() already swept and moved new pellets this server tick.
+                if (bullet.spawnTick != tick && bullets.contains(bullet)) advance(bullet);
+            }
         } finally {
             worldPlayers.clear();
         }
@@ -463,6 +468,7 @@ final class PaperBallistics implements Listener {
     private static long nextBullet;
     private static final class Bullet {
         final long id = ++nextBullet;
+        final int spawnTick = Bukkit.getCurrentTick();
         final UUID owner; final World world; final Location origin; final JsonObject data; final String gunId, ammoId;
         final int shooterEntity, pellets, life; final double gravity, friction; final boolean tracer;
         final Set<UUID> hit = new HashSet<>(), observers = new LinkedHashSet<>();

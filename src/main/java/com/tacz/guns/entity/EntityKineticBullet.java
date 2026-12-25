@@ -139,6 +139,7 @@ public class EntityKineticBullet extends Projectile implements IEntityWithComple
     private Vec3 startPos;
     // 曳光弹
     private boolean isTracerAmmo;
+    private boolean firstSegmentChecked;
     private boolean clientVisual;
     private boolean clientVisualEnded;
     private ClientBulletTrail clientTrail;
@@ -349,6 +350,13 @@ public class EntityKineticBullet extends Projectile implements IEntityWithComple
         }
     }
 
+    public void checkFirstSegment() {
+        if (!this.level().isClientSide() && !this.isRemoved() && !firstSegmentChecked) {
+            firstSegmentChecked = true;
+            checkSegment();
+        }
+    }
+
     // 子弹的逻辑处理
     protected void onBulletTick() {
         // 服务器端子弹逻辑
@@ -364,57 +372,66 @@ public class EntityKineticBullet extends Projectile implements IEntityWithComple
                     return;
                 }
             }
-            // 子弹在 tick 起始的位置
-            Vec3 startVec = this.position();
-            // 子弹在 tick 结束的位置
-            Vec3 endVec = startVec.add(this.getDeltaMovement());
-            // 子弹的碰撞检测
-            HitResult result = BlockRayTrace.rayTraceBlocks(this.level(), new ClipContext(startVec, endVec, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
-            BlockHitResult resultB = (BlockHitResult) result;
-            if (resultB.getType() != HitResult.Type.MISS) {
-                // 子弹击中方块时，设置击中方块的位置为子弹的结束位置
-                endVec = resultB.getLocation();
+            // 首段已在生成时检测，首次 tick 仍正常移动、计时并更新速度。
+            if (firstSegmentChecked) {
+                firstSegmentChecked = false;
+                return;
             }
-
-            List<EntityResult> hitEntities = null;
-            // 子弹的击中检测，穿透为 1 或者爆炸类弹药限制为一个实体穿透判定
-            if (this.pierce <= 1 || this.explosion) {
-                EntityResult entityResult = EntityUtil.findEntityOnPath(this, startVec, endVec);
-                // 将单个命中是实体创建为单个内容的 list
-                if (entityResult != null) {
-                    hitEntities = Collections.singletonList(entityResult);
-                }
-            } else {
-                hitEntities = EntityUtil.findEntitiesOnPath(this, startVec, endVec);
-            }
-            // 当子弹击中实体时，进行被命中的实体读取
-            if (hitEntities != null && !hitEntities.isEmpty()) {
-                EntityResult[] hitEntityResult = hitEntities.toArray(new EntityResult[0]);
-                // 对被命中的实体进行排序，按照距离子弹发射位置的距离进行升序排序
-                for (int i = 0; (i < this.pierce || i < 1) && i < (hitEntityResult.length - 1); i++) {
-                    int k = i;
-                    for (int j = i + 1; j < hitEntityResult.length; j++) {
-                        if (hitEntityResult[j].hitVec.distanceTo(startVec) < hitEntityResult[k].hitVec.distanceTo(startVec)) {
-                            k = j;
-                        }
-                    }
-                    EntityResult t = hitEntityResult[i];
-                    hitEntityResult[i] = hitEntityResult[k];
-                    hitEntityResult[k] = t;
-                }
-                for (EntityResult entityResult : hitEntityResult) {
-                    result = new TacHitResult(entityResult);
-                    this.onHitEntity((TacHitResult) result, startVec, endVec);
-                    this.pierce--;
-                    if (this.pierce < 1 || this.explosion) {
-                        // 子弹已经穿透所有实体，结束子弹的飞行
-                        this.discard();
-                        return;
-                    }
-                }
-            }
-            this.onHitBlock(resultB, startVec, endVec);
+            checkSegment();
         }
+    }
+
+    private void checkSegment() {
+        // 子弹在 tick 起始的位置
+        Vec3 startVec = this.position();
+        // 子弹在 tick 结束的位置
+        Vec3 endVec = startVec.add(this.getDeltaMovement());
+        // 子弹的碰撞检测
+        HitResult result = BlockRayTrace.rayTraceBlocks(this.level(), new ClipContext(startVec, endVec, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+        BlockHitResult resultB = (BlockHitResult) result;
+        if (resultB.getType() != HitResult.Type.MISS) {
+            // 子弹击中方块时，设置击中方块的位置为子弹的结束位置
+            endVec = resultB.getLocation();
+        }
+
+        List<EntityResult> hitEntities = null;
+        // 子弹的击中检测，穿透为 1 或者爆炸类弹药限制为一个实体穿透判定
+        if (this.pierce <= 1 || this.explosion) {
+            EntityResult entityResult = EntityUtil.findEntityOnPath(this, startVec, endVec);
+            // 将单个命中是实体创建为单个内容的 list
+            if (entityResult != null) {
+                hitEntities = Collections.singletonList(entityResult);
+            }
+        } else {
+            hitEntities = EntityUtil.findEntitiesOnPath(this, startVec, endVec);
+        }
+        // 当子弹击中实体时，进行被命中的实体读取
+        if (hitEntities != null && !hitEntities.isEmpty()) {
+            EntityResult[] hitEntityResult = hitEntities.toArray(new EntityResult[0]);
+            // 对被命中的实体进行排序，按照距离子弹发射位置的距离进行升序排序
+            for (int i = 0; (i < this.pierce || i < 1) && i < (hitEntityResult.length - 1); i++) {
+                int k = i;
+                for (int j = i + 1; j < hitEntityResult.length; j++) {
+                    if (hitEntityResult[j].hitVec.distanceTo(startVec) < hitEntityResult[k].hitVec.distanceTo(startVec)) {
+                        k = j;
+                    }
+                }
+                EntityResult t = hitEntityResult[i];
+                hitEntityResult[i] = hitEntityResult[k];
+                hitEntityResult[k] = t;
+            }
+            for (EntityResult entityResult : hitEntityResult) {
+                result = new TacHitResult(entityResult);
+                this.onHitEntity((TacHitResult) result, startVec, endVec);
+                this.pierce--;
+                if (this.pierce < 1 || this.explosion) {
+                    // 子弹已经穿透所有实体，结束子弹的飞行
+                    this.discard();
+                    return;
+                }
+            }
+        }
+        this.onHitBlock(resultB, startVec, endVec);
     }
 
     public void shoot(double pitch, double yaw, float pVelocity, Vector2d vector2d) {
