@@ -239,7 +239,9 @@ public class ModernKineticGunScriptAPI {
             bullet.setShotDamageMultiplier(shotDamageMultiplier);
             abstractGunItem.doBulletSpread(dataHolder, itemStack, shooter, bullet, i, processedSpeed,
                     inaccuracy, pitch, yaw);
-            world.addFreshEntity(bullet);
+            if (world.addFreshEntity(bullet)) {
+                bullet.checkFirstSegment();
+            }
         }
     }
 
